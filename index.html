@@ -134,7 +134,7 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 <main class="wrap">
   <div class="intro">
     <h1>New patient intake</h1>
-    <p>Fill in what you know. The risk score on the right updates with every answer, and skipped fields are left out of the average.</p>
+    <p>Fill in what you know. The risk score updates with every answer, and skipped fields are left out of the average.</p>
   </div>
 
   <form id="form" onsubmit="return false" autocomplete="off">
@@ -165,7 +165,7 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
       <p class="meta" id="meta">0 of 0 fields scored</p>
       <div class="cov"><i id="cov"></i></div>
       <details>
-        <summary>How each field contributes</summary>
+        <summary>Field scores and weights</summary>
         <div class="rows" id="rows"></div>
       </details>
       <div class="btns">
@@ -195,6 +195,8 @@ function applyTheme(hex){
 applyTheme(window.RISK_CONFIG.theme?.accent);
 const C = window.RISK_CONFIG;
 const keys = o => Object.keys(o);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today = () => { const d=new Date(); return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
 
 /* ---- Form definition. Choice options come from risk-config.js ---- */
 const FIELDS = [
@@ -231,12 +233,12 @@ FIELDS.forEach(f=>{
   } else if(f.type==='number'){
     h += `<div class="num"><input type="number" id="i-${f.id}" min="${f.min}" max="${f.max}" step="any" placeholder="${f.id==='height'?'e.g. 170':'e.g. 70'}"><span>${f.unit}</span></div>`;
   } else if(f.type==='date'){
-    h += `<input type="date" id="i-${f.id}" max="${new Date().toISOString().slice(0,10)}">`;
+    h += `<input type="date" id="i-${f.id}" max="${today()}">`;
   } else if(f.type==='select'){
-    h += `<select id="i-${f.id}"><option value="">Select…</option>${(C.options?.[f.id] ?? keys(C.scoreMaps[f.id])).map(o=>`<option>${o}</option>`).join('')}</select>`;
+    h += `<select id="i-${f.id}"><option value="">Select…</option>${(C.options?.[f.id] ?? keys(C.scoreMaps[f.id])).map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;
   } else {
     h = `<label class="t">${f.label}</label><div class="chips" role="radiogroup" aria-label="${f.label}">` +
-      keys(C.scoreMaps[f.id]).map((o,i)=>`<input type="radio" name="${f.id}" id="c-${f.id}-${i}" value="${o}"><label for="c-${f.id}-${i}">${o}</label>`).join('') + `</div>`;
+      keys(C.scoreMaps[f.id]).map((o,i)=>`<input type="radio" name="${f.id}" id="c-${f.id}-${i}" value="${esc(o)}"><label for="c-${f.id}-${i}">${esc(o)}</label>`).join('') + `</div>`;
   }
   if(f.hint) h += `<div class="hint" id="h-${f.id}"></div>`;
   box.innerHTML = h;
@@ -257,7 +259,12 @@ $('form').addEventListener('input', e=>{
 
 /* ---- Scoring ---- */
 const clamp = x => Math.max(0,Math.min(1,x));
-const bmi = () => (+state.height>0 && +state.weight>0) ? +state.weight/Math.pow(+state.height/100,2) : null;
+// out-of-range numbers and future dates are not scored
+const valid = id => { const v=state[id], f=FIELDS.find(x=>x.id===id);
+  if(v===undefined||v==='') return false;
+  if(f.type==='date') return v<=today();
+  return f.min===undefined || (+v>=f.min && +v<=f.max); };
+const bmi = () => (valid('height') && valid('weight')) ? +state.weight/Math.pow(+state.height/100,2) : null;
 const monthsSince = d => { const a=new Date(d), n=new Date(); return (n-a)/(1000*60*60*24*30.44); };
 const underweight = () => bmi()!==null && bmi() < C.scoring.bmi.underweight.below;
 const noSurgery = () => state.surgeryType===C.noSurgeryValue;
@@ -267,9 +274,9 @@ function applicable(f){ return !(noSurgery() && (f.id==='surgeryDate'||f.id==='a
 function fieldScore(f){
   const v = state[f.id];
   if(!applicable(f)) return null;
-  if(v===undefined||v==='') return null;
+  if(!valid(f.id)) return null;
   switch(f.id){
-    case 'age': return C.scoring.age.bands.find(b=>Math.floor(+v)<=b.maxAge)?.pct ?? C.scoring.age.bands.at(-1).pct;
+    case 'age': return C.scoring.age.bands.find(b=>Math.floor(+v)<=b.maxAge)?.score ?? C.scoring.age.bands.at(-1).score;
     case 'height': { const {ideal,range}=C.scoring.height; return clamp(Math.abs(+v-ideal)/range)*100; }
     case 'weight': { const b=bmi(); if(b==null) return null; const {ideal,range}=C.scoring.bmi; return clamp(Math.abs(b-ideal)/range)*100; }
     case 'surgeryDate': { const m=monthsSince(v); return (C.scoring.surgeryRecency.find(r=>m<=r.maxMonths)||{score:0}).score; }
@@ -277,11 +284,12 @@ function fieldScore(f){
   }
 }
 
-let shown = 0;
+let shown = 0, run = 0;
 function countTo(n){
-  const from = shown; shown = n; const t0 = performance.now();
+  const from = shown, mine = ++run; shown = n; const t0 = performance.now();
   (function step(t){
-    const k = Math.min(1,(t-t0)/500), val = Math.round(from+(n-from)*k);
+    if(mine!==run) return;
+    const k = Math.max(0,Math.min(1,(t-t0)/500)), val = Math.round(from+(n-from)*k);
     $('scoreNum').textContent = val;
     if(k<1) requestAnimationFrame(step);
   })(t0);
@@ -292,7 +300,8 @@ function update(){
   const b = bmi();
   $('h-weight').innerHTML = b ? `BMI <b>${b.toFixed(1)}</b>` + (underweight() ? ` (underweight, risk ×${C.scoring.bmi.underweight.multiplier})` : '') : 'Enter height too and BMI is calculated.';
   const rec = $('h-surgeryDate');
-  if(state.surgeryDate && !noSurgery()){
+  if(state.surgeryDate && !valid('surgeryDate') && !noSurgery()) rec.textContent = 'Date is in the future, so it is not scored.';
+  else if(state.surgeryDate && !noSurgery()){
     const m = monthsSince(state.surgeryDate);
     rec.innerHTML = m<1 ? 'Less than a month ago' : m<24 ? `About <b>${Math.round(m)}</b> months ago` : `About <b>${(m/12).toFixed(1)}</b> years ago`;
   } else rec.textContent = '';
@@ -302,18 +311,15 @@ function update(){
 
   let num=0, den=0, answered=0, total=0; const rows=[];
   FIELDS.forEach(f=>{
-    const isAge = f.id==='age', w = isAge ? 1 : C.weights[f.id] ?? 0, ok = applicable(f), s = fieldScore(f);
+    const w = C.weights[f.id] ?? 0, ok = applicable(f), s = fieldScore(f);
     $('f-'+f.id).classList.toggle('done', f.info ? !!state[f.id] : s!==null);
     if(f.info) return;
     if(ok && w>0) total++;
-    if(s!==null && w>0){ if(!isAge){ num+=w*s; den+=w; } answered++; }
+    if(s!==null && w>0){ num+=w*s; den+=w; answered++; }
     rows.push({f,s,w,ok});
   });
-  // age adds its percentage; other answers fill the remaining share
-  const age = fieldScore(FIELDS.find(f=>f.id==='age'));
-  const rest = den ? num/den : null;
   const mult = underweight() ? C.scoring.bmi.underweight.multiplier : 1;
-  const score = age===null && rest===null ? null : Math.min(100, Math.round(((age??0) + (rest??0)*(100-(age??0))/100) * mult));
+  const score = den ? Math.min(100, Math.round(num/den * mult)) : null;
 
   const band = score===null ? null : C.bands.find(x=>score<=x.max);
   const color = band ? band.color : getComputedStyle(document.documentElement).getPropertyValue('--line');
@@ -323,12 +329,12 @@ function update(){
   document.documentElement.style.setProperty('--risk', band?band.color:'#1f8a70');
   $('band').textContent = band ? band.label : 'Waiting for input';
   $('band').style.background = band ? band.color : 'var(--ink-2)';
-  if(score===null){ $('scoreNum').textContent='–'; shown=0; } else countTo(score);
+  if(score===null){ run++; $('scoreNum').textContent='–'; shown=0; } else countTo(score);
   $('meta').textContent = `${answered} of ${total} fields scored`;
   $('cov').style.width = total ? (answered/total*100)+'%' : '0';
 
-  $('rows').innerHTML = rows.map(r=>`<div class="row ${r.s===null?'na':''}"><span>${r.f.id==='weight' ? 'BMI' + (bmi() ? ' ' + bmi().toFixed(1) : '') : r.f.label}</span>
-    <div class="b"><i style="width:${r.s??0}%"></i></div><span>${r.s===null?(r.ok?'–':'n/a'):(r.f.id==='age'?'+':'')+Math.round(r.s)}</span></div>`).join('') + (mult>1 ? `<div class="row"><span>Low BMI</span><span>Total score multiplied</span><span>×${mult}</span></div>` : '');
+  $('rows').innerHTML = rows.map(r=>`<div class="row ${r.s===null||!r.w?'na':''}"><span>${r.f.id==='weight' ? 'BMI' + (bmi() ? ' ' + bmi().toFixed(1) : '') : r.f.label} (${r.w}%)</span>
+    <div class="b"><i style="width:${r.w?r.s??0:0}%"></i></div><span>${!r.w?'not counted':r.s===null?(r.ok?'–':'n/a'):Math.round(r.s)}</span></div>`).join('') + (mult>1 ? `<div class="row"><span>Low BMI</span><span>Total score multiplied</span><span>×${mult}</span></div>` : '');
   window.__score = score;
 }
 
@@ -338,7 +344,7 @@ $('reset').onclick = ()=>{
   $('form').reset(); Object.keys(state).forEach(k=>delete state[k]); $('r-age').value=0; update(); toast('Form cleared');
 };
 $('copy').onclick = ()=>{
-  const lines = FIELDS.filter(f=>state[f.id]).map(f=>`${f.label}: ${state[f.id]}${f.unit?' '+f.unit:''}`);
+  const lines = FIELDS.filter(f=>state[f.id] && applicable(f) && (f.info || valid(f.id))).map(f=>`${f.label}: ${state[f.id]}${f.unit?' '+f.unit:''}`);
   const txt = `Risk score: ${window.__score ?? 'n/a'}/100\n`+lines.join('\n');
   (navigator.clipboard?.writeText(txt) ?? Promise.reject()).then(()=>toast('Summary copied')).catch(()=>toast('Copy not available here'));
 };

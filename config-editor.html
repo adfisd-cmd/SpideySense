@@ -132,11 +132,12 @@ main{max-width:1000px;margin:auto;padding:28px 20px 80px}
 
   <main>
     <section id="t-weights">
-      <p class="lead">Weights decide how much each field counts toward the final score. Equal weights mean every field counts the same. Set a weight to 0 to leave a field out. Age is set by age band under Number rules.</p>
+      <p class="lead">Each weight is the percentage a field counts toward the final score, and together they must total 100%. Set a weight to 0 to leave a field out. If a field is not answered, the others are scaled up to fill its share.</p>
       <div class="card">
         <div class="toolbar">
-          <button id="eq">Set all to 1 (equal)</button>
-          <button id="zero" class="ghost">Set all to 0</button>
+          <button id="scale">Scale to 100%</button>
+          <strong id="wtotal" role="status" style="margin-left:auto;align-self:center"></strong>
+
         </div>
         <div class="stack" id="stack" aria-hidden="true"></div>
         <div id="wlist"></div>
@@ -150,7 +151,7 @@ main{max-width:1000px;margin:auto;padding:28px 20px 80px}
 
     <section id="t-rules" hidden>
       <p class="lead">How numbers and dates are turned into 0–100 values.</p>
-      <div class="card"><h2>Age</h2><p>Each age band adds this percentage to the risk score. The weighted average of the other fields fills the remaining share. Leave the last upper age at 999.</p>
+      <div class="card"><h2>Age</h2><p>Risk value from 0 to 100 for each age band. The Age weight (under Weights) sets how much it counts. Leave the last upper age at 999.</p>
         <div id="ages"></div></div>
       <div class="card"><h2>Height</h2><p>Scores 0 at the typical height and 100 when far from it, in either direction.</p>
         <div class="fgrid"><div><label>Typical height (cm)</label><input type="number" data-p="scoring.height.ideal"></div><div><label>Distance for a score of 100 (cm)</label><input type="number" data-p="scoring.height.range"></div></div></div>
@@ -235,10 +236,10 @@ applyTheme(window.RISK_CONFIG.theme?.accent);
 /* ---------- Editor state ---------- */
 const ORIGINAL = JSON.parse(JSON.stringify(window.RISK_CONFIG));
 let cfg = JSON.parse(JSON.stringify(ORIGINAL));
-const LABELS = {age:'Age',gender:'Gender',height:'Height',weight:'BMI',
+const LABELS = {race:'Race',age:'Age',gender:'Gender',height:'Height',weight:'BMI',
   surgeryType:'Surgery type',surgeryDate:'Surgery date',anesthesia:'Anesthesia',delirium:'Delirium history',cognitive:'Cognitive state',
   diabetes:'Diabetes',bloodPressure:'Blood pressure',heart:'Heart disease',respiratory:'Respiratory disease',kidney:'Kidney disease'};
-const GROUPS = [['Basic data',['gender','height','weight']],
+const GROUPS = [['Basic data',['age','gender','race','height','weight']],
   ['Past history',['surgeryType','surgeryDate','anesthesia']],
   ['Detailed data',['delirium','cognitive','diabetes','bloodPressure','heart','respiratory','kidney']]];
 const PALETTE = ['#0e7c7b','#1f8a70','#d98e04','#c8433d','#6a5acd','#2f6fb0','#a05195','#7a8b2d','#c2703d','#4b6770','#00897b','#8d6e63','#5c6bc0','#e0689b','#3d9970','#b8860b','#607d8b'];
@@ -260,27 +261,35 @@ $('tabs').onclick = e => { const b=e.target.closest('button'); if(!b) return;
 
 /* ---------- Weights ---------- */
 function renderWeights(){
-  const total = Object.values(cfg.weights).reduce((a,b)=>a+b,0);
+
   let h='';
   GROUPS.forEach(([g,ids])=>{
     h+=`<h3 style="margin:14px 10px 4px;font-size:1.05rem">${g}</h3>`;
     ids.forEach(id=>{ const w=cfg.weights[id]??0;
-      h+=`<div class="wrow"><span>${LABELS[id]}</span><input type="range" min="0" max="10" step="0.5" value="${w}" data-w="${id}" aria-label="${LABELS[id]} weight">
-      <input type="number" min="0" step="0.5" value="${w}" data-w="${id}"><span class="share" id="sh-${id}">${total?Math.round(w/total*100):0}%</span></div>`; });
+      if(id==='race'){ h+=`<div class="wrow"><span>Race</span><small style="grid-column:2/-1;color:var(--ink-2)">0%, collected but not scored</small></div>`; return; }
+      h+=`<div class="wrow"><span>${LABELS[id]}</span><input type="range" min="0" max="100" step="1" value="${w}" data-w="${id}" aria-label="${LABELS[id]} weight">
+      <input type="number" min="0" max="100" step="any" value="${w}" data-w="${id}" aria-label="${LABELS[id]} percent"><span class="share">%</span></div>`; });
   });
   $('wlist').innerHTML=h; paintStack();
 }
+const weightTotal = () => +Object.values(cfg.weights).reduce((a,b)=>a+b,0).toFixed(2);
 function paintStack(){
-  const total=Object.values(cfg.weights).reduce((a,b)=>a+b,0);
-  $('stack').innerHTML = Object.keys(cfg.weights).map((id,i)=>`<i title="${LABELS[id]}" style="width:${total?cfg.weights[id]/total*100:0}%;background:${PALETTE[i%PALETTE.length]}"></i>`).join('');
-  Object.keys(cfg.weights).forEach(id=>{ const s=$('sh-'+id); if(s) s.textContent=(total?Math.round(cfg.weights[id]/total*100):0)+'%'; });
+  const total=weightTotal();
+  $('wtotal').textContent=`Total ${total}%`+(total===100?'':total<100?`, ${+(100-total).toFixed(2)}% left to assign`:`, ${+(total-100).toFixed(2)}% over`);
+  $('wtotal').style.color=total===100?'inherit':'var(--danger)';
+  $('stack').innerHTML = Object.keys(cfg.weights).map((id,i)=>`<i title="${LABELS[id]}" style="width:${total?cfg.weights[id]/Math.max(100,total)*100:0}%;background:${PALETTE[i%PALETTE.length]}"></i>`).join('');
+
 }
 $('wlist').addEventListener('input',e=>{ const id=e.target.dataset.w; if(!id) return;
-  const v=Math.max(0,num(e.target.value)); cfg.weights[id]=v;
+  const v=clamp100(num(e.target.value)); cfg.weights[id]=v;
   document.querySelectorAll(`[data-w="${id}"]`).forEach(x=>{ if(x!==e.target) x.value=v; });
   paintStack(); markDirty(); });
-$('eq').onclick=()=>{ Object.keys(cfg.weights).forEach(k=>cfg.weights[k]=1); renderWeights(); markDirty(); };
-$('zero').onclick=()=>{ Object.keys(cfg.weights).forEach(k=>cfg.weights[k]=0); renderWeights(); markDirty(); };
+$('wlist').addEventListener('change',e=>{ const id=e.target.dataset.w; if(id) e.target.value=cfg.weights[id]; });
+$('scale').onclick=()=>{ const t=weightTotal(); if(!t){ toast('Give at least one field a weight first'); return; }
+  const k=Object.keys(cfg.weights); k.forEach(x=>cfg.weights[x]=+(cfg.weights[x]*100/t).toFixed(1));
+  const big=k.reduce((a,b)=>cfg.weights[b]>cfg.weights[a]?b:a); cfg.weights[big]=+(cfg.weights[big]+100-weightTotal()).toFixed(2);
+  renderWeights(); markDirty(); };
+
 
 /* ---------- Answer scores ---------- */
 // maps are edited as ordered arrays of [label, score] so labels can be renamed
@@ -301,7 +310,7 @@ function renderMaps(){
 }
 $('mlist').addEventListener('input',e=>{ const d=e.target.dataset; if(!d.m) return;
   const o=maps[d.m][+d.i];
-  if(d.f==='l') o.l=e.target.value; else { o.s=clamp100(num(e.target.value));
+  if(d.f==='l'){ if(d.m==='surgeryType' && (o.l.trim()||'(blank)')===cfg.noSurgeryValue) cfg.noSurgeryValue=e.target.value.trim()||'(blank)'; o.l=e.target.value; } else { o.s=clamp100(num(e.target.value));
     document.querySelectorAll(`[data-m="${d.m}"][data-i="${d.i}"][data-f="s"]`).forEach(x=>{ if(x!==e.target) x.value=o.s; }); }
   syncMaps(); fillNoSurg(); markDirty(); });
 $('mlist').addEventListener('click',e=>{
@@ -319,10 +328,10 @@ function bindRules(){
 document.querySelectorAll('[data-p]').forEach(i=>i.addEventListener('input',()=>{ set(cfg,i.dataset.p,num(i.value)); markDirty(); }));
 function renderAges(){
   const b=cfg.scoring.age.bands;
-  $('ages').innerHTML=b.map((x,i)=>`<div class="fgrid"><div><label>From age ${i?b[i-1].maxAge+1:0}, up to</label><input type="number" min="0" value="${x.maxAge}" data-a="${i}" data-f="maxAge"></div><div><label>Risk added (%)</label><input type="number" min="0" max="100" value="${x.pct}" data-a="${i}" data-f="pct"></div></div>`).join('');
+  $('ages').innerHTML=b.map((x,i)=>`<div class="fgrid"><div><label>From age ${i?b[i-1].maxAge+1:0}, up to</label><input type="number" min="0" value="${x.maxAge}" data-a="${i}" data-f="maxAge"></div><div><label>Risk value (0–100)</label><input type="number" min="0" max="100" value="${x.score}" data-a="${i}" data-f="score"></div></div>`).join('');
 }
 $('ages').addEventListener('change',e=>{ const d=e.target.dataset; if(d.a==null) return;
-  const v=Math.max(0,num(e.target.value)); cfg.scoring.age.bands[+d.a][d.f]=d.f==='pct'?clamp100(v):v;
+  const v=Math.max(0,num(e.target.value)); cfg.scoring.age.bands[+d.a][d.f]=d.f==='score'?clamp100(v):v;
   if(d.f==='maxAge') renderAges(); markDirty(); });
 function renderRec(){
   $('rec').innerHTML = `<div class="rrow" style="font-weight:600;font-size:.85rem"><span>Up to (months since surgery)</span><span>Risk value (0–100)</span><span></span></div>` +
@@ -380,15 +389,17 @@ function validate(){
   if(cfg.scoring.bmi.underweight.multiplier<1) return 'The underweight multiplier must be 1 or more.';
   const r=cfg.scoring.surgeryRecency.map(x=>x.maxMonths);
   if(r.some((v,i)=>i&&v<r[i-1])) return 'Surgery time windows must go from shortest to longest.';
-  if(Object.values(cfg.weights).every(w=>w===0)) return 'At least one weight must be above 0.';
+  if(weightTotal()!==100) return `Weights total ${weightTotal()}%. They must total 100%.`;
   return null;
 }
 function buildFile(){
   const j=JSON.stringify(cfg,null,2);
   return `/* RISK CONFIG — generated by config-editor.html on ${new Date().toLocaleString()}.
-   Weights: higher = counts more, 0 = field left out of the score.
-   Score values are 0 (lowest risk) to 100 (highest risk).
+   Weights are percentages and total 100. 0 = field left out of the score.
+   Score values are 0 (lowest risk) to 100 (highest risk), including age bands.
    Final score = sum(weight × fieldScore) / sum(weight) over answered fields.
+   If BMI is under scoring.bmi.underweight.below, the final score is multiplied
+   by its multiplier (capped at 100). Race is collected but never scored.
    Edit with config-editor.html, or by hand if you prefer.
    NOTE: values are placeholders, not clinically validated. */
 
