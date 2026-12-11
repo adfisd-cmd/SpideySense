@@ -5,9 +5,10 @@
    Final score = weighted average of every answered field's score (0–100):
        sum(weight × fieldScore) / sum(weight)
 
-   • A weight of 0 removes a field from the score.
-   • A higher weight makes that field count for more.
-   • All weights are 1 for now (equal weightage).
+   • Weights are PERCENTAGES and should add up to 100%.
+   • A weight of 0% removes a field from the score.
+   • A higher percentage makes that field count for more.
+   • All 15 fields currently share the weight equally (about 6.67% each).
 
    NOTE: the score values below are PLACEHOLDERS for building and testing the
    form. They are not clinically validated. Replace them with your protocol's
@@ -16,30 +17,28 @@
 
 window.RISK_CONFIG = {
 
-  /* ---------- 1. WEIGHTS (one per form field) ---------- */
+  /* ---------- 1. WEIGHTS (one per form field, in %, total = 100) ---------- */
   weights: {
     // Basic data
-    age: 1,
-    gender: 1,
-    race: 1,
-    ethnicity: 1,
-    height: 1,
-    weight: 1,          // scored from BMI (needs height too)
-    hairColor: 1,
+    age: 6.67,
+    gender: 6.67,
+    race: 6.67,
+    height: 6.67,
+    weight: 6.67,          // scored from BMI (needs height too)
 
     // Past data
-    surgeryType: 1,
-    surgeryDate: 1,     // scored by how recent the surgery was
-    anesthesia: 1,
+    surgeryType: 6.67,
+    surgeryDate: 6.67,     // scored by how recent the surgery was
+    anesthesia: 6.67,
 
     // Detailed data
-    delirium: 1,
-    cognitive: 1,
-    diabetes: 1,
-    bloodPressure: 1,
-    heart: 1,
-    respiratory: 1,
-    kidney: 1
+    delirium: 6.67,
+    cognitive: 6.67,
+    diabetes: 6.66,
+    bloodPressure: 6.66,
+    heart: 6.66,
+    respiratory: 6.66,
+    kidney: 6.66
   },
 
   /* ---------- 2. SCORES FOR CHOICE FIELDS (0 = lowest risk, 100 = highest) ----------
@@ -49,8 +48,6 @@ window.RISK_CONFIG = {
     gender:    { "Female": 50, "Male": 50, "Non-binary": 50, "Other / prefer not to say": 50 },
     race:      { "American Indian or Alaska Native": 50, "Asian": 50, "Black or African American": 50,
                  "Native Hawaiian or Pacific Islander": 50, "White": 50, "Multiracial": 50, "Other": 50 },
-    ethnicity: { "Hispanic or Latino": 50, "Not Hispanic or Latino": 50, "Prefer not to say": 50 },
-    hairColor: { "Black": 50, "Brown": 50, "Blonde": 50, "Red": 50, "Gray / white": 50, "Other": 50 },
 
     surgeryType: { "None": 0, "Minor / outpatient": 25, "Orthopedic": 50, "Abdominal": 60,
                    "Vascular": 80, "Neurosurgery": 85, "Thoracic": 75, "Cardiac": 90, "Other": 50 },

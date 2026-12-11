@@ -172,7 +172,7 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
         <button type="button" id="reset">Reset</button>
         <button type="button" class="p" id="copy">Copy summary</button>
       </div>
-      <p class="note">Placeholder scoring for testing. Weights and values live in risk-config.js.</p>
+      <p class="note">Placeholder scoring for testing. Weights (in %) and values live in risk-config.js.</p>
     </div>
   </aside>
 </main>
@@ -188,10 +188,8 @@ const FIELDS = [
   {id:'age', sec:'basic', label:'Age', type:'age', unit:'years', min:0, max:120},
   {id:'gender', sec:'basic', label:'Gender', type:'chips'},
   {id:'race', sec:'basic', label:'Race', type:'select'},
-  {id:'ethnicity', sec:'basic', label:'Ethnicity', type:'select'},
   {id:'height', sec:'basic', label:'Height', type:'number', unit:'cm', min:50, max:250},
   {id:'weight', sec:'basic', label:'Weight', type:'number', unit:'kg', min:2, max:350, hint:'bmi'},
-  {id:'hairColor', sec:'basic', label:'Hair color', type:'select'},
 
   {id:'surgeryType', sec:'past', label:'Past surgery type', type:'select'},
   {id:'surgeryDate', sec:'past', label:'Date of surgery', type:'date', hint:'recency'},
