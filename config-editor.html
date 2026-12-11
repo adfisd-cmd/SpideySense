@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk score settings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#10303a; --ink-2:#4b6770; --paper:#eef4f3; --card:#fff; --line:#d5e2e0;
+  --accent:#0e7c7b; --accent-soft:#d9efed; --focus:#f2a900; --danger:#c8433d; --radius:14px;
+  --shadow:0 1px 2px rgba(16,48,58,.06),0 8px 24px rgba(16,48,58,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{--ink:#e6f1f0; --ink-2:#9db8bd; --paper:#0b1b20; --card:#122a31; --line:#24424a;
+    --accent:#3cc1bd; --accent-soft:#16393f; --danger:#ef7770; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3);}
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:16px/1.5 "DM Sans",system-ui,sans-serif;color:var(--ink);background:var(--paper);
+  background-image:radial-gradient(circle at 12% -10%,var(--accent-soft),transparent 45%);min-height:100vh}
+h1,h2,h3{font-family:"Newsreader",Georgia,serif;font-weight:600;margin:0;letter-spacing:-.01em}
+input,select,button{font:inherit;color:var(--ink)}
+input[type=text],input[type=number],input[type=password],select{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);transition:.2s}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+button{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;transition:.18s}
+button:hover{border-color:var(--accent);transform:translateY(-1px)}
+button.p{background:var(--accent);border-color:var(--accent);color:#fff}
+button.p:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button.x{padding:6px 10px;color:var(--danger)}
+button.ghost{background:transparent}
+
+/* ---------- login ---------- */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.lcard{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:34px 30px;box-shadow:var(--shadow)}
+.lcard h1{font-size:1.9rem}
+.lcard p{color:var(--ink-2);margin:.4rem 0 22px}
+.lcard label{display:block;font-weight:600;font-size:.9rem;margin:14px 0 6px}
+.lcard .pw{position:relative}
+.lcard .pw button{position:absolute;right:4px;top:4px;padding:5px 10px;font-size:.8rem;border:0;background:var(--accent-soft)}
+.lcard .go{width:100%;margin-top:22px;padding:12px}
+.err{color:var(--danger);font-size:.9rem;min-height:1.3em;margin-top:12px}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+
+/* ---------- app ---------- */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 85%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1000px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-size:1.3rem;margin-right:auto}
+.dirty{font-size:.85rem;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.dirty i{width:9px;height:9px;border-radius:50%;background:var(--line);transition:.2s}
+.dirty.on i{background:var(--focus)}
+.tabs{max-width:1000px;margin:auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+.tabs button{border:0;background:transparent;border-radius:10px 10px 0 0;padding:10px 16px;color:var(--ink-2);border-bottom:3px solid transparent}
+.tabs button:hover{background:var(--accent-soft);transform:none}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+main{max-width:1000px;margin:auto;padding:28px 20px 80px}
+.lead{color:var(--ink-2);margin:0 0 20px;max-width:680px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);margin-bottom:20px}
+.card h2{font-size:1.3rem;margin-bottom:4px}
+.card>p{margin:0 0 14px;color:var(--ink-2);font-size:.92rem}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+
+/* weights */
+.wrow{display:grid;grid-template-columns:150px 1fr 76px 64px;gap:14px;align-items:center;padding:8px 10px;border-radius:10px;transition:background .15s}
+.wrow:hover{background:var(--accent-soft)}
+.wrow input[type=range]{width:100%;accent-color:var(--accent)}
+.share{text-align:right;color:var(--ink-2);font-size:.88rem;font-variant-numeric:tabular-nums}
+.stack{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--line);margin-bottom:16px}
+.stack i{display:block;height:100%;transition:width .3s}
+
+/* score maps */
+.maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:18px}
+@media(max-width:520px){.maps{grid-template-columns:1fr}.wrow{grid-template-columns:1fr 70px}.wrow input[type=range],.share{display:none}}
+.orow{display:grid;grid-template-columns:1fr 110px 70px 34px;gap:8px;align-items:center;margin-bottom:6px}
+.orow input[type=range]{accent-color:var(--accent);width:100%}
+.add{margin-top:8px;width:100%;border-style:dashed;background:transparent;color:var(--ink-2)}
+
+/* rules */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.fgrid label{font-weight:600;font-size:.9rem;display:block;margin-bottom:6px}
+.fgrid small{display:block;color:var(--ink-2);font-weight:400;margin-top:4px;font-size:.8rem}
+.rrow{display:grid;grid-template-columns:1fr 1fr 34px;gap:8px;margin-bottom:6px}
+.brow{display:grid;grid-template-columns:100px 1fr 54px 34px;gap:8px;align-items:center;margin-bottom:6px}
+.brow input[type=color]{width:100%;height:40px;padding:2px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer}
+.bar{height:22px;border-radius:99px;overflow:hidden;display:flex;margin:6px 0 18px}
+.bar i{display:block;height:100%}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;opacity:0;transition:.3s;z-index:40}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.steps{margin:0;padding-left:20px;color:var(--ink-2);font-size:.92rem}
+.steps li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login">
+  <form class="lcard" id="lform" autocomplete="off">
+    <h1>Risk score settings</h1>
+    <p>Sign in to change weights and scoring values.</p>
+    <label for="u">Username</label>
+    <input type="text" id="u" autocomplete="username" required autofocus>
+    <label for="p">Password</label>
+    <div class="pw"><input type="password" id="p" autocomplete="current-password" required><button type="button" id="showpw">Show</button></div>
+    <button class="p go" id="lgo" type="submit">Sign in</button>
+    <div class="err" id="lerr" role="alert"></div>
+  </form>
+</div>
+
+<!-- ============ EDITOR ============ -->
+<div id="app" hidden>
+  <div class="top">
+    <div class="top-in">
+      <h1>Risk score settings</h1>
+      <span class="dirty" id="dirty"><i></i><span>No changes</span></span>
+      <button id="revert" class="ghost">Revert</button>
+      <button id="dl" class="p" disabled>Download risk-config.js</button>
+      <button id="out" class="ghost">Sign out</button>
+    </div>
+    <div class="tabs" id="tabs" role="tablist">
+      <button class="on" data-t="weights">Weights</button>
+      <button data-t="maps">Answer scores</button>
+      <button data-t="rules">Number rules</button>
+      <button data-t="bands">Risk bands</button>
+    </div>
+  </div>
+
+  <main>
+    <section id="t-weights">
+      <p class="lead">Weights decide how much each field counts toward the final score. Equal weights mean every field counts the same. Set a weight to 0 to leave a field out.</p>
+      <div class="card">
+        <div class="toolbar">
+          <button id="eq">Set all to 1 (equal)</button>
+          <button id="zero" class="ghost">Set all to 0</button>
+        </div>
+        <div class="stack" id="stack" aria-hidden="true"></div>
+        <div id="wlist"></div>
+      </div>
+    </section>
+
+    <section id="t-maps" hidden>
+      <p class="lead">Each answer gets a risk value from 0 (lowest) to 100 (highest). You can rename, add or remove answers; the intake form updates to match.</p>
+      <div class="maps" id="mlist"></div>
+    </section>
+
+    <section id="t-rules" hidden>
+      <p class="lead">How numbers and dates are turned into 0–100 values.</p>
+      <div class="card"><h2>Age</h2><p>Scores 0 at the minimum age or younger, rising evenly to 100 at the maximum age or older.</p>
+        <div class="fgrid"><div><label>Minimum age</label><input type="number" data-p="scoring.age.min"></div><div><label>Maximum age</label><input type="number" data-p="scoring.age.max"></div></div></div>
+      <div class="card"><h2>Height</h2><p>Scores 0 at the typical height and 100 when far from it, in either direction.</p>
+        <div class="fgrid"><div><label>Typical height (cm)</label><input type="number" data-p="scoring.height.ideal"></div><div><label>Distance for a score of 100 (cm)</label><input type="number" data-p="scoring.height.range"></div></div></div>
+      <div class="card"><h2>Weight (via BMI)</h2><p>Weight is scored from BMI, so height must be entered too.</p>
+        <div class="fgrid"><div><label>Typical BMI</label><input type="number" step="any" data-p="scoring.bmi.ideal"></div><div><label>Distance for a score of 100</label><input type="number" step="any" data-p="scoring.bmi.range"></div></div></div>
+      <div class="card"><h2>Time since last surgery</h2><p>The first row that fits wins, so keep rows in order from shortest to longest.</p>
+        <div id="rec"></div><button class="add" id="addrec">+ Add time window</button></div>
+      <div class="card"><h2>No-surgery answer</h2><p>When this answer is picked for surgery type, the surgery date and anesthesia fields are skipped.</p>
+        <div class="fgrid"><div><select id="nosurg"></select></div></div></div>
+    </section>
+
+    <section id="t-bands" hidden>
+      <p class="lead">Risk bands label the final score. A score belongs to the first band whose upper limit it does not exceed.</p>
+      <div class="card"><div class="bar" id="bandbar"></div><div id="blist"></div><button class="add" id="addband">+ Add band</button></div>
+    </section>
+
+    <div class="card">
+      <h2>Applying your changes</h2>
+      <ol class="steps">
+        <li>Click <b>Download risk-config.js</b> (or press Ctrl/Cmd + S).</li>
+        <li>Replace the old <b>risk-config.js</b> in the same folder as <b>index.html</b>.</li>
+        <li>Refresh the intake form to use the new settings.</li>
+      </ol>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="risk-config.js"></script>
+<script>
+/* ---------- Login (client-side only) ----------
+   Only a SHA-256 hash of "username:password" is stored here, not the password itself.
+   This keeps casual users out but is NOT real security: anyone who can open this file
+   can read or edit the script. For real protection, host it behind a server login. */
+const CRED_HASH = "7655cf4612ab5eb89ef095394ed15cd7099c451f1fc8c3c06de073d8d5fbe71f";
+const $ = id => document.getElementById(id);
+const sha256 = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+let fails = 0, lockUntil = 0;
+
+function showApp(on){ $('login').hidden = on; $('app').hidden = !on; if(on) renderAll(); }
+$('showpw').onclick = e => { const p=$('p'); const s=p.type==='password'; p.type=s?'text':'password'; e.target.textContent=s?'Hide':'Show'; };
+
+$('lform').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const wait = Math.ceil((lockUntil-Date.now())/1000);
+  if(wait>0){ $('lerr').textContent=`Too many attempts. Try again in ${wait}s.`; return; }
+  let ok=false;
+  try{ ok = (await sha256($('u').value.trim()+':'+$('p').value)) === CRED_HASH; }
+  catch{ $('lerr').textContent='Sign-in needs a secure browser context (https or a local file).'; return; }
+  if(ok){ sessionStorage.setItem('cfgAuth','1'); fails=0; $('lerr').textContent=''; $('p').value=''; showApp(true); }
+  else{
+    fails++; $('lerr').textContent='Incorrect username or password.';
+    if(fails>=5){ lockUntil=Date.now()+30000; fails=0; $('lerr').textContent='Too many attempts. Try again in 30s.'; }
+    const c=$('lform'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); $('p').select();
+  }
+});
+$('out').onclick = ()=>{ if(dirtyNow() && !confirm('You have unsaved changes. Sign out anyway?')) return; try{sessionStorage.removeItem('cfgAuth')}catch{}; showApp(false); $('u').value=''; $('u').focus(); };
+
+/* ---------- Editor state ---------- */
+const ORIGINAL = JSON.parse(JSON.stringify(window.RISK_CONFIG));
+let cfg = JSON.parse(JSON.stringify(ORIGINAL));
+const LABELS = {age:'Age',gender:'Gender',race:'Race',ethnicity:'Ethnicity',height:'Height',weight:'Weight',hairColor:'Hair color',
+  surgeryType:'Surgery type',surgeryDate:'Surgery date',anesthesia:'Anesthesia',delirium:'Delirium history',cognitive:'Cognitive state',
+  diabetes:'Diabetes',bloodPressure:'Blood pressure',heart:'Heart disease',respiratory:'Respiratory disease',kidney:'Kidney disease'};
+const GROUPS = [['Basic data',['age','gender','race','ethnicity','height','weight','hairColor']],
+  ['Past history',['surgeryType','surgeryDate','anesthesia']],
+  ['Detailed data',['delirium','cognitive','diabetes','bloodPressure','heart','respiratory','kidney']]];
+const PALETTE = ['#0e7c7b','#1f8a70','#d98e04','#c8433d','#6a5acd','#2f6fb0','#a05195','#7a8b2d','#c2703d','#4b6770','#00897b','#8d6e63','#5c6bc0','#e0689b','#3d9970','#b8860b','#607d8b'];
+
+const dirtyNow = () => JSON.stringify(cfg)!==JSON.stringify(ORIGINAL);
+function markDirty(){
+  const d=dirtyNow(); $('dirty').classList.toggle('on',d); $('dirty').lastChild.textContent = d?'Unsaved changes':'No changes'; $('dl').disabled=!d;
+}
+const get = (o,p)=>p.split('.').reduce((a,k)=>a[k],o);
+const set = (o,p,v)=>{const k=p.split('.'),l=k.pop();get(o,k.join('.')||'')[l]=v;};
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = v => { const n=parseFloat(v); return isNaN(n)?0:n; };
+const clamp100 = n => Math.max(0,Math.min(100,n));
+
+/* ---------- Tabs ---------- */
+$('tabs').onclick = e => { const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['weights','maps','rules','bands'].forEach(t=>$('t-'+t).hidden = t!==b.dataset.t); };
+
+/* ---------- Weights ---------- */
+function renderWeights(){
+  const total = Object.values(cfg.weights).reduce((a,b)=>a+b,0);
+  let h='';
+  GROUPS.forEach(([g,ids])=>{
+    h+=`<h3 style="margin:14px 10px 4px;font-size:1.05rem">${g}</h3>`;
+    ids.forEach(id=>{ const w=cfg.weights[id]??0;
+      h+=`<div class="wrow"><span>${LABELS[id]}</span><input type="range" min="0" max="10" step="0.5" value="${w}" data-w="${id}" aria-label="${LABELS[id]} weight">
+      <input type="number" min="0" step="0.5" value="${w}" data-w="${id}"><span class="share" id="sh-${id}">${total?Math.round(w/total*100):0}%</span></div>`; });
+  });
+  $('wlist').innerHTML=h; paintStack();
+}
+function paintStack(){
+  const total=Object.values(cfg.weights).reduce((a,b)=>a+b,0);
+  $('stack').innerHTML = Object.keys(cfg.weights).map((id,i)=>`<i title="${LABELS[id]}" style="width:${total?cfg.weights[id]/total*100:0}%;background:${PALETTE[i%PALETTE.length]}"></i>`).join('');
+  Object.keys(cfg.weights).forEach(id=>{ const s=$('sh-'+id); if(s) s.textContent=(total?Math.round(cfg.weights[id]/total*100):0)+'%'; });
+}
+$('wlist').addEventListener('input',e=>{ const id=e.target.dataset.w; if(!id) return;
+  const v=Math.max(0,num(e.target.value)); cfg.weights[id]=v;
+  document.querySelectorAll(`[data-w="${id}"]`).forEach(x=>{ if(x!==e.target) x.value=v; });
+  paintStack(); markDirty(); });
+$('eq').onclick=()=>{ Object.keys(cfg.weights).forEach(k=>cfg.weights[k]=1); renderWeights(); markDirty(); };
+$('zero').onclick=()=>{ Object.keys(cfg.weights).forEach(k=>cfg.weights[k]=0); renderWeights(); markDirty(); };
+
+/* ---------- Answer scores ---------- */
+// maps are edited as ordered arrays of [label, score] so labels can be renamed
+let maps = {};
+function loadMaps(){ maps={}; Object.keys(cfg.scoreMaps).forEach(k=>maps[k]=Object.entries(cfg.scoreMaps[k]).map(([l,s])=>({l,s}))); }
+function syncMaps(){
+  const out={}; let dup=null;
+  Object.keys(maps).forEach(k=>{ out[k]={}; maps[k].forEach(o=>{ const l=o.l.trim()||'(blank)'; if(l in out[k]) dup=LABELS[k]; out[k][l]=o.s; }); });
+  cfg.scoreMaps=out; return dup;
+}
+function renderMaps(){
+  $('mlist').innerHTML = Object.keys(maps).map(k=>`<div class="card"><h2>${LABELS[k]||k}</h2><p>Risk value for each answer.</p>
+    ${maps[k].map((o,i)=>`<div class="orow"><input type="text" value="${esc(o.l)}" data-m="${k}" data-i="${i}" data-f="l" aria-label="Answer name">
+      <input type="range" min="0" max="100" value="${o.s}" data-m="${k}" data-i="${i}" data-f="s" aria-label="Risk value">
+      <input type="number" min="0" max="100" value="${o.s}" data-m="${k}" data-i="${i}" data-f="s">
+      <button class="x ghost" data-del="${k}:${i}" title="Remove answer" aria-label="Remove answer">✕</button></div>`).join('')}
+    <button class="add" data-add="${k}">+ Add answer</button></div>`).join('');
+}
+$('mlist').addEventListener('input',e=>{ const d=e.target.dataset; if(!d.m) return;
+  const o=maps[d.m][+d.i];
+  if(d.f==='l') o.l=e.target.value; else { o.s=clamp100(num(e.target.value));
+    document.querySelectorAll(`[data-m="${d.m}"][data-i="${d.i}"][data-f="s"]`).forEach(x=>{ if(x!==e.target) x.value=o.s; }); }
+  syncMaps(); fillNoSurg(); markDirty(); });
+$('mlist').addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]'), add=e.target.closest('[data-add]');
+  if(del){ const [k,i]=del.dataset.del.split(':'); if(maps[k].length<=1){ toast('Keep at least one answer'); return; } maps[k].splice(+i,1); }
+  else if(add){ maps[add.dataset.add].push({l:'New answer',s:50}); }
+  else return;
+  syncMaps(); renderMaps(); fillNoSurg(); markDirty(); });
+
+/* ---------- Number rules ---------- */
+function bindRules(){
+  document.querySelectorAll('[data-p]').forEach(i=>{ i.value=get(cfg,i.dataset.p); });
+  renderRec(); fillNoSurg();
+}
+document.querySelectorAll('[data-p]').forEach(i=>i.addEventListener('input',()=>{ set(cfg,i.dataset.p,num(i.value)); markDirty(); }));
+function renderRec(){
+  $('rec').innerHTML = `<div class="rrow" style="font-weight:600;font-size:.85rem"><span>Up to (months since surgery)</span><span>Risk value (0–100)</span><span></span></div>` +
+   cfg.scoring.surgeryRecency.map((r,i)=>`<div class="rrow"><input type="number" min="0" value="${r.maxMonths}" data-r="${i}" data-f="maxMonths">
+   <input type="number" min="0" max="100" value="${r.score}" data-r="${i}" data-f="score"><button class="x ghost" data-rdel="${i}" aria-label="Remove row">✕</button></div>`).join('');
+}
+$('rec').addEventListener('input',e=>{ const d=e.target.dataset; if(d.r==null) return; cfg.scoring.surgeryRecency[+d.r][d.f]=d.f==='score'?clamp100(num(e.target.value)):Math.max(0,num(e.target.value)); markDirty(); });
+$('rec').addEventListener('click',e=>{ const b=e.target.closest('[data-rdel]'); if(!b) return;
+  if(cfg.scoring.surgeryRecency.length<=1){ toast('Keep at least one row'); return; } cfg.scoring.surgeryRecency.splice(+b.dataset.rdel,1); renderRec(); markDirty(); });
+$('addrec').onclick=()=>{ const r=cfg.scoring.surgeryRecency, last=r[r.length-1]; r.push({maxMonths:(last?last.maxMonths:0)+12,score:10}); renderRec(); markDirty(); };
+function fillNoSurg(){
+  const opts=Object.keys(cfg.scoreMaps.surgeryType);
+  if(!opts.includes(cfg.noSurgeryValue)) cfg.noSurgeryValue=opts[0];
+  $('nosurg').innerHTML=opts.map(o=>`<option ${o===cfg.noSurgeryValue?'selected':''}>${esc(o)}</option>`).join('');
+}
+$('nosurg').onchange=e=>{ cfg.noSurgeryValue=e.target.value; markDirty(); };
+
+/* ---------- Bands ---------- */
+function renderBands(){
+  const b=cfg.bands, prev=[0].concat(b.map(x=>x.max));
+  $('bandbar').innerHTML=b.map((x,i)=>`<i title="${esc(x.label)}" style="width:${Math.max(0,x.max-prev[i])}%;background:${x.color}"></i>`).join('');
+  $('blist').innerHTML=`<div class="brow" style="font-weight:600;font-size:.85rem"><span>Up to score</span><span>Label</span><span>Color</span><span></span></div>`+
+   b.map((x,i)=>`<div class="brow"><input type="number" min="0" max="100" value="${x.max}" data-b="${i}" data-f="max">
+   <input type="text" value="${esc(x.label)}" data-b="${i}" data-f="label"><input type="color" value="${x.color}" data-b="${i}" data-f="color">
+   <button class="x ghost" data-bdel="${i}" aria-label="Remove band">✕</button></div>`).join('');
+}
+$('blist').addEventListener('input',e=>{ const d=e.target.dataset; if(d.b==null) return;
+  cfg.bands[+d.b][d.f]= d.f==='max'?clamp100(num(e.target.value)):e.target.value;
+  const keepFocus=e.target; const bar=$('bandbar'); const b=cfg.bands, prev=[0].concat(b.map(x=>x.max));
+  bar.innerHTML=b.map((x,i)=>`<i style="width:${Math.max(0,x.max-prev[i])}%;background:${x.color}"></i>`).join(''); markDirty(); });
+$('blist').addEventListener('click',e=>{ const b=e.target.closest('[data-bdel]'); if(!b) return;
+  if(cfg.bands.length<=1){ toast('Keep at least one band'); return; } cfg.bands.splice(+b.dataset.bdel,1); renderBands(); markDirty(); });
+$('addband').onclick=()=>{ cfg.bands.push({max:100,label:'New band',color:'#6a5acd'}); renderBands(); markDirty(); };
+
+/* ---------- Save / revert ---------- */
+function validate(){
+  const dup=syncMaps(); if(dup) return `"${dup}" has two answers with the same name.`;
+  const m=cfg.bands.map(b=>b.max);
+  if(m.some((v,i)=>i&&v<m[i-1])) return 'Risk bands must be listed from the lowest upper limit to the highest.';
+  if(m[m.length-1]!==100) return 'The last risk band must end at 100 so every score has a band.';
+  if(cfg.scoring.age.max<=cfg.scoring.age.min) return 'Maximum age must be greater than minimum age.';
+  if(cfg.scoring.height.range<=0||cfg.scoring.bmi.range<=0) return 'Height and BMI distances must be above 0.';
+  const r=cfg.scoring.surgeryRecency.map(x=>x.maxMonths);
+  if(r.some((v,i)=>i&&v<r[i-1])) return 'Surgery time windows must go from shortest to longest.';
+  if(Object.values(cfg.weights).every(w=>w===0)) return 'At least one weight must be above 0.';
+  return null;
+}
+function buildFile(){
+  const j=JSON.stringify(cfg,null,2);
+  return `/* RISK CONFIG — generated by config-editor.html on ${new Date().toLocaleString()}.
+   Weights: higher = counts more, 0 = field left out of the score.
+   Score values are 0 (lowest risk) to 100 (highest risk).
+   Final score = sum(weight × fieldScore) / sum(weight) over answered fields.
+   Edit with config-editor.html, or by hand if you prefer.
+   NOTE: values are placeholders, not clinically validated. */
+
+window.RISK_CONFIG = ${j};
+`;
+}
+function download(){
+  const err=validate(); if(err){ toast(err); alert(err); return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buildFile()],{type:'text/javascript'}));
+  a.download='risk-config.js'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast('Downloaded. Replace risk-config.js in your folder.');
+}
+$('dl').onclick=download;
+$('revert').onclick=()=>{ if(!dirtyNow()||confirm('Discard all changes?')){ cfg=JSON.parse(JSON.stringify(ORIGINAL)); renderAll(); } };
+addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&!$('app').hidden){ e.preventDefault(); if(dirtyNow()) download(); } });
+addEventListener('beforeunload',e=>{ if(dirtyNow()&&!$('app').hidden){ e.preventDefault(); e.returnValue=''; } });
+
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2600); }
+function renderAll(){ loadMaps(); renderWeights(); renderMaps(); bindRules(); renderBands(); markDirty(); }
+
+if(sessionStorage.getItem('cfgAuth')==='1') showApp(true);
+</script>
+</body>
+</html>

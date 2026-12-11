@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New patient intake · Risk score</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#10303a; --ink-2:#4b6770; --paper:#eef4f3; --card:#ffffff; --line:#d5e2e0;
+  --accent:#0e7c7b; --accent-soft:#d9efed; --focus:#f2a900;
+  --risk:#1f8a70; --radius:14px;
+  --shadow:0 1px 2px rgba(16,48,58,.06),0 8px 24px rgba(16,48,58,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{--ink:#e6f1f0; --ink-2:#9db8bd; --paper:#0b1b20; --card:#122a31; --line:#24424a;
+    --accent:#3cc1bd; --accent-soft:#16393f; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.3);}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;font:16px/1.5 "DM Sans",system-ui,sans-serif;color:var(--ink);background:var(--paper);
+  background-image:radial-gradient(circle at 12% -10%,var(--accent-soft),transparent 45%)}
+h1,h2{font-family:"Newsreader",Georgia,serif;font-weight:600;margin:0;letter-spacing:-.01em}
+
+/* top bar with scroll progress */
+.bar{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);background:color-mix(in srgb,var(--paper) 82%,transparent);
+  border-bottom:1px solid var(--line)}
+.bar-in{max-width:1120px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:20px}
+.brand{font-family:"Newsreader",serif;font-weight:600;font-size:1.15rem;white-space:nowrap}
+nav{display:flex;gap:6px;margin-left:auto;overflow-x:auto}
+nav a{color:var(--ink-2);text-decoration:none;padding:6px 14px;border-radius:99px;font-weight:500;font-size:.92rem;white-space:nowrap;transition:.2s}
+nav a:hover{background:var(--accent-soft);color:var(--ink)}
+nav a.on{background:var(--accent);color:#fff}
+.progress{height:3px;background:transparent}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
+
+.wrap{max-width:1120px;margin:auto;padding:36px 20px 80px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+.intro{grid-column:1/-1;max-width:640px}
+.intro h1{font-size:clamp(2rem,4.5vw,3rem);line-height:1.1}
+.intro p{color:var(--ink-2);margin:.7rem 0 0}
+
+section.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px;box-shadow:var(--shadow);margin-bottom:24px}
+section.card>header{margin-bottom:18px}
+section.card h2{font-size:1.5rem}
+section.card header p{margin:.2rem 0 0;color:var(--ink-2);font-size:.93rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+
+.field{padding:12px 14px;border:1px solid transparent;border-radius:12px;background:color-mix(in srgb,var(--paper) 55%,var(--card));
+  transition:border-color .2s,transform .2s,box-shadow .2s,opacity .2s}
+.field:hover,.field:focus-within{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 16px rgba(14,124,123,.14)}
+.field.wide{grid-column:1/-1}
+.field.done{border-left:3px solid var(--accent)}
+.field.off{opacity:.45;pointer-events:none}
+label.t{display:flex;justify-content:space-between;font-weight:600;font-size:.92rem;margin-bottom:8px}
+label.t small{font-weight:400;color:var(--ink-2)}
+input[type=number],input[type=date],select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--ink);font:inherit;transition:.2s}
+input:focus,select:focus{outline:2px solid var(--focus);outline-offset:1px;border-color:transparent}
+.num{position:relative}
+.num span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--ink-2);font-size:.85rem;pointer-events:none}
+.num input{padding-right:46px}
+input[type=range]{width:100%;margin-top:10px;accent-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips input{position:absolute;opacity:0;pointer-events:none}
+.chips label{padding:7px 12px;border:1px solid var(--line);border-radius:99px;font-size:.88rem;cursor:pointer;background:var(--card);transition:.18s;user-select:none}
+.chips label:hover{border-color:var(--accent);transform:translateY(-1px)}
+.chips input:checked+label{background:var(--accent);border-color:var(--accent);color:#fff}
+.chips input:focus-visible+label{outline:2px solid var(--focus);outline-offset:2px}
+.hint{margin-top:8px;font-size:.84rem;color:var(--ink-2)}
+.hint b{color:var(--ink)}
+
+/* score panel */
+aside{position:sticky;top:92px}
+.score{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 24px;box-shadow:var(--shadow);text-align:center}
+.gauge{position:relative;width:200px;height:200px;margin:0 auto}
+.gauge svg{transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-width:14;stroke-linecap:round}
+.gauge .bg{stroke:var(--line)}
+.gauge .fg{stroke:var(--risk);transition:stroke-dashoffset .7s cubic-bezier(.3,.8,.3,1),stroke .4s}
+.gauge .num-out{position:absolute;inset:0;display:grid;place-content:center}
+.gauge strong{font-family:"Newsreader",serif;font-size:3.6rem;line-height:1;font-weight:600}
+.gauge em{font-style:normal;color:var(--ink-2);font-size:.85rem}
+.band{display:inline-block;margin-top:14px;padding:5px 16px;border-radius:99px;font-weight:600;color:#fff;background:var(--risk);transition:background .4s}
+.meta{margin:14px 0 0;color:var(--ink-2);font-size:.88rem}
+.cov{height:6px;border-radius:9px;background:var(--line);margin:8px 0 0;overflow:hidden}
+.cov i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+details{margin-top:18px;text-align:left;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;font-size:.92rem;list-style:none;display:flex;justify-content:space-between}
+summary::after{content:"+";transition:.2s}
+details[open] summary::after{content:"–"}
+.rows{max-height:260px;overflow:auto;margin-top:10px;padding-right:6px}
+.row{display:grid;grid-template-columns:110px 1fr 30px;gap:8px;align-items:center;font-size:.82rem;padding:4px 6px;border-radius:8px;transition:background .15s}
+.row:hover{background:var(--accent-soft)}
+.row .b{height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.row .b i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
+.row.na{color:var(--ink-2);opacity:.6}
+.btns{display:flex;gap:8px;margin-top:16px}
+button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;transition:.18s}
+button:hover{border-color:var(--accent);transform:translateY(-1px)}
+button.p{background:var(--accent);color:#fff;border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.note{font-size:.78rem;color:var(--ink-2);margin-top:14px}
+
+/* single reveal on load for the score panel */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.score{animation:rise .7s .15s both}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;opacity:0;transition:.3s;z-index:30}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){
+  .wrap{grid-template-columns:1fr}
+  aside{position:static;order:-1}
+  .brand{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="bar-in">
+    <span class="brand">Patient intake</span>
+    <nav id="nav">
+      <a href="#basic" class="on">Basic</a>
+      <a href="#past">Past history</a>
+      <a href="#detail">Detailed</a>
+    </nav>
+  </div>
+  <div class="progress"><i id="scrollbar"></i></div>
+</div>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>New patient intake</h1>
+    <p>Fill in what you know. The risk score on the right updates with every answer, and skipped fields are left out of the average.</p>
+  </div>
+
+  <form id="form" onsubmit="return false" autocomplete="off">
+    <section class="card" id="basic">
+      <header><h2>Basic data</h2><p>Demographics and body measurements.</p></header>
+      <div class="grid" id="g-basic"></div>
+    </section>
+    <section class="card" id="past">
+      <header><h2>Past history</h2><p>Previous surgery and the anesthesia used.</p></header>
+      <div class="grid" id="g-past"></div>
+    </section>
+    <section class="card" id="detail">
+      <header><h2>Detailed data</h2><p>Delirium and cognition, plus current ailments.</p></header>
+      <div class="grid" id="g-detail"></div>
+    </section>
+  </form>
+
+  <aside>
+    <div class="score" aria-live="polite">
+      <div class="gauge">
+        <svg width="200" height="200" viewBox="0 0 200 200">
+          <circle class="bg" cx="100" cy="100" r="86"/>
+          <circle class="fg" id="ring" cx="100" cy="100" r="86" stroke-dasharray="540.35" stroke-dashoffset="540.35"/>
+        </svg>
+        <div class="num-out"><strong id="scoreNum">–</strong><em>out of 100</em></div>
+      </div>
+      <div class="band" id="band">Waiting for input</div>
+      <p class="meta" id="meta">0 of 0 fields scored</p>
+      <div class="cov"><i id="cov"></i></div>
+      <details>
+        <summary>How each field contributes</summary>
+        <div class="rows" id="rows"></div>
+      </details>
+      <div class="btns">
+        <button type="button" id="reset">Reset</button>
+        <button type="button" class="p" id="copy">Copy summary</button>
+      </div>
+      <p class="note">Placeholder scoring for testing. Weights and values live in risk-config.js.</p>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="risk-config.js"></script>
+<script>
+const C = window.RISK_CONFIG;
+const keys = o => Object.keys(o);
+
+/* ---- Form definition. Choice options come from risk-config.js ---- */
+const FIELDS = [
+  {id:'age', sec:'basic', label:'Age', type:'age', unit:'years', min:0, max:120},
+  {id:'gender', sec:'basic', label:'Gender', type:'chips'},
+  {id:'race', sec:'basic', label:'Race', type:'select'},
+  {id:'ethnicity', sec:'basic', label:'Ethnicity', type:'select'},
+  {id:'height', sec:'basic', label:'Height', type:'number', unit:'cm', min:50, max:250},
+  {id:'weight', sec:'basic', label:'Weight', type:'number', unit:'kg', min:2, max:350, hint:'bmi'},
+  {id:'hairColor', sec:'basic', label:'Hair color', type:'select'},
+
+  {id:'surgeryType', sec:'past', label:'Past surgery type', type:'select'},
+  {id:'surgeryDate', sec:'past', label:'Date of surgery', type:'date', hint:'recency'},
+  {id:'anesthesia', sec:'past', label:'Anesthesia used', type:'select', wide:true},
+
+  {id:'delirium', sec:'detail', label:'History of delirium', type:'chips'},
+  {id:'cognitive', sec:'detail', label:'Cognitive state', type:'chips', wide:true},
+  {id:'diabetes', sec:'detail', label:'Diabetes', type:'chips', wide:true},
+  {id:'bloodPressure', sec:'detail', label:'Blood pressure', type:'chips', wide:true},
+  {id:'heart', sec:'detail', label:'Heart disease', type:'chips'},
+  {id:'respiratory', sec:'detail', label:'Respiratory disease', type:'chips'},
+  {id:'kidney', sec:'detail', label:'Kidney disease', type:'chips'},
+];
+const state = {};
+const $ = id => document.getElementById(id);
+
+/* ---- Build the form ---- */
+FIELDS.forEach(f=>{
+  const box = document.createElement('div');
+  box.className = 'field' + (f.wide?' wide':'');
+  box.id = 'f-'+f.id;
+  let h = `<label class="t" for="i-${f.id}">${f.label}<small>${f.unit||''}</small></label>`;
+  if(f.type==='age'){
+    h += `<div class="num"><input type="number" id="i-${f.id}" min="${f.min}" max="${f.max}" placeholder="e.g. 54"><span>${f.unit}</span></div>
+          <input type="range" id="r-${f.id}" min="${f.min}" max="${f.max}" value="${C.scoring.age.min}" aria-label="Age slider">`;
+  } else if(f.type==='number'){
+    h += `<div class="num"><input type="number" id="i-${f.id}" min="${f.min}" max="${f.max}" step="any" placeholder="${f.id==='height'?'e.g. 170':'e.g. 70'}"><span>${f.unit}</span></div>`;
+  } else if(f.type==='date'){
+    h += `<input type="date" id="i-${f.id}" max="${new Date().toISOString().slice(0,10)}">`;
+  } else if(f.type==='select'){
+    h += `<select id="i-${f.id}"><option value="">Select…</option>${keys(C.scoreMaps[f.id]).map(o=>`<option>${o}</option>`).join('')}</select>`;
+  } else {
+    h = `<label class="t">${f.label}</label><div class="chips" role="radiogroup" aria-label="${f.label}">` +
+      keys(C.scoreMaps[f.id]).map((o,i)=>`<input type="radio" name="${f.id}" id="c-${f.id}-${i}" value="${o}"><label for="c-${f.id}-${i}">${o}</label>`).join('') + `</div>`;
+  }
+  if(f.hint) h += `<div class="hint" id="h-${f.id}"></div>`;
+  box.innerHTML = h;
+  $('g-'+f.sec).appendChild(box);
+});
+
+/* ---- Input handling ---- */
+$('form').addEventListener('input', e=>{
+  const t = e.target;
+  if(t.type==='radio') state[t.name] = t.value;
+  else if(t.id.startsWith('r-')){ const id=t.id.slice(2); state[id]=t.value; $('i-'+id).value=t.value; }
+  else if(t.id.startsWith('i-')){
+    const id=t.id.slice(2); state[id]=t.value;
+    if(id==='age') $('r-age').value = t.value||C.scoring.age.min;
+  }
+  update();
+});
+
+/* ---- Scoring ---- */
+const clamp = x => Math.max(0,Math.min(1,x));
+const bmi = () => (+state.height>0 && +state.weight>0) ? +state.weight/Math.pow(+state.height/100,2) : null;
+const monthsSince = d => { const a=new Date(d), n=new Date(); return (n-a)/(1000*60*60*24*30.44); };
+const noSurgery = () => state.surgeryType===C.noSurgeryValue;
+
+function applicable(f){ return !(noSurgery() && (f.id==='surgeryDate'||f.id==='anesthesia')); }
+
+function fieldScore(f){
+  const v = state[f.id];
+  if(!applicable(f)) return null;
+  if(v===undefined||v==='') return null;
+  switch(f.id){
+    case 'age': { const {min,max}=C.scoring.age; return clamp((+v-min)/(max-min))*100; }
+    case 'height': { const {ideal,range}=C.scoring.height; return clamp(Math.abs(+v-ideal)/range)*100; }
+    case 'weight': { const b=bmi(); if(b==null) return null; const {ideal,range}=C.scoring.bmi; return clamp(Math.abs(b-ideal)/range)*100; }
+    case 'surgeryDate': { const m=monthsSince(v); return (C.scoring.surgeryRecency.find(r=>m<=r.maxMonths)||{score:0}).score; }
+    default: return C.scoreMaps[f.id]?.[v] ?? null;
+  }
+}
+
+let shown = 0;
+function countTo(n){
+  const from = shown; shown = n; const t0 = performance.now();
+  (function step(t){
+    const k = Math.min(1,(t-t0)/500), val = Math.round(from+(n-from)*k);
+    $('scoreNum').textContent = val;
+    if(k<1) requestAnimationFrame(step);
+  })(t0);
+}
+
+function update(){
+  // hints
+  const b = bmi();
+  $('h-weight').innerHTML = b ? `BMI <b>${b.toFixed(1)}</b>` : 'Enter height too and BMI is calculated.';
+  const rec = $('h-surgeryDate');
+  if(state.surgeryDate && !noSurgery()){
+    const m = monthsSince(state.surgeryDate);
+    rec.innerHTML = m<1 ? 'Less than a month ago' : m<24 ? `About <b>${Math.round(m)}</b> months ago` : `About <b>${(m/12).toFixed(1)}</b> years ago`;
+  } else rec.textContent = '';
+
+  // enable/disable surgery dependent fields
+  ['surgeryDate','anesthesia'].forEach(id=>$('f-'+id).classList.toggle('off', noSurgery()));
+
+  let num=0, den=0, answered=0, total=0; const rows=[];
+  FIELDS.forEach(f=>{
+    const w = C.weights[f.id] ?? 0, ok = applicable(f), s = fieldScore(f);
+    $('f-'+f.id).classList.toggle('done', s!==null);
+    if(ok && w>0) total++;
+    if(s!==null && w>0){ num+=w*s; den+=w; answered++; }
+    rows.push({f,s,w,ok});
+  });
+  const score = den ? Math.round(num/den) : null;
+
+  const band = score===null ? null : C.bands.find(x=>score<=x.max);
+  const color = band ? band.color : getComputedStyle(document.documentElement).getPropertyValue('--line');
+  const circ = 540.35;
+  $('ring').style.strokeDashoffset = score===null ? circ : circ*(1-score/100);
+  $('ring').style.stroke = band ? band.color : 'var(--risk)';
+  document.documentElement.style.setProperty('--risk', band?band.color:'#1f8a70');
+  $('band').textContent = band ? band.label : 'Waiting for input';
+  $('band').style.background = band ? band.color : 'var(--ink-2)';
+  if(score===null){ $('scoreNum').textContent='–'; shown=0; } else countTo(score);
+  $('meta').textContent = `${answered} of ${total} fields scored`;
+  $('cov').style.width = total ? (answered/total*100)+'%' : '0';
+
+  $('rows').innerHTML = rows.map(r=>`<div class="row ${r.s===null?'na':''}"><span>${r.f.label}</span>
+    <div class="b"><i style="width:${r.s??0}%"></i></div><span>${r.s===null?(r.ok?'–':'n/a'):Math.round(r.s)}</span></div>`).join('');
+  window.__score = score;
+}
+
+/* ---- Buttons ---- */
+const toast = msg => { const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); };
+$('reset').onclick = ()=>{
+  $('form').reset(); Object.keys(state).forEach(k=>delete state[k]); $('r-age').value=C.scoring.age.min; update(); toast('Form cleared');
+};
+$('copy').onclick = ()=>{
+  const lines = FIELDS.filter(f=>state[f.id]).map(f=>`${f.label}: ${state[f.id]}${f.unit?' '+f.unit:''}`);
+  const txt = `Risk score: ${window.__score ?? 'n/a'}/100\n`+lines.join('\n');
+  (navigator.clipboard?.writeText(txt) ?? Promise.reject()).then(()=>toast('Summary copied')).catch(()=>toast('Copy not available here'));
+};
+
+/* ---- Scroll progress and active section ---- */
+const links = [...document.querySelectorAll('#nav a')];
+addEventListener('scroll', ()=>{
+  const h = document.documentElement;
+  $('scrollbar').style.width = (h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';
+},{passive:true});
+const io = new IntersectionObserver(es=>es.forEach(e=>{
+  if(e.isIntersecting) links.forEach(a=>a.classList.toggle('on', a.getAttribute('href')==='#'+e.target.id));
+}),{rootMargin:'-30% 0px -60% 0px'});
+document.querySelectorAll('section.card').forEach(s=>io.observe(s));
+
+update();
+</script>
+</body>
+</html>
