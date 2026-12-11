@@ -32,7 +32,7 @@ h1,h2{font-family:"Newsreader",Georgia,serif;font-weight:600;margin:0;letter-spa
 nav{display:flex;gap:6px;margin-left:auto;overflow-x:auto}
 nav a{color:var(--ink-2);text-decoration:none;padding:6px 14px;border-radius:99px;font-weight:500;font-size:.92rem;white-space:nowrap;transition:.2s}
 nav a:hover{background:var(--accent-soft);color:var(--ink)}
-nav a.on{background:var(--accent);color:#fff}
+nav a.on{background:var(--accent);color:var(--on-accent,#fff)}
 .progress{height:3px;background:transparent}
 .progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
 
@@ -49,7 +49,7 @@ section.card header p{margin:.2rem 0 0;color:var(--ink-2);font-size:.93rem}
 
 .field{padding:12px 14px;border:1px solid transparent;border-radius:12px;background:color-mix(in srgb,var(--paper) 55%,var(--card));
   transition:border-color .2s,transform .2s,box-shadow .2s,opacity .2s}
-.field:hover,.field:focus-within{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 16px rgba(14,124,123,.14)}
+.field:hover,.field:focus-within{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 14%,transparent)}
 .field.wide{grid-column:1/-1}
 .field.done{border-left:3px solid var(--accent)}
 .field.off{opacity:.45;pointer-events:none}
@@ -66,7 +66,7 @@ input[type=range]{width:100%;margin-top:10px;accent-color:var(--accent)}
 .chips input{position:absolute;opacity:0;pointer-events:none}
 .chips label{padding:7px 12px;border:1px solid var(--line);border-radius:99px;font-size:.88rem;cursor:pointer;background:var(--card);transition:.18s;user-select:none}
 .chips label:hover{border-color:var(--accent);transform:translateY(-1px)}
-.chips input:checked+label{background:var(--accent);border-color:var(--accent);color:#fff}
+.chips input:checked+label{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 .chips input:focus-visible+label{outline:2px solid var(--focus);outline-offset:2px}
 .hint{margin-top:8px;font-size:.84rem;color:var(--ink-2)}
 .hint b{color:var(--ink)}
@@ -91,7 +91,7 @@ summary{cursor:pointer;font-weight:600;font-size:.92rem;list-style:none;display:
 summary::after{content:"+";transition:.2s}
 details[open] summary::after{content:"–"}
 .rows{max-height:260px;overflow:auto;margin-top:10px;padding-right:6px}
-.row{display:grid;grid-template-columns:110px 1fr 30px;gap:8px;align-items:center;font-size:.82rem;padding:4px 6px;border-radius:8px;transition:background .15s}
+.row{display:grid;grid-template-columns:110px 1fr minmax(30px,auto);gap:8px;align-items:center;font-size:.82rem;padding:4px 6px;border-radius:8px;transition:background .15s}
 .row:hover{background:var(--accent-soft)}
 .row .b{height:6px;border-radius:9px;background:var(--line);overflow:hidden}
 .row .b i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s}
@@ -99,7 +99,7 @@ details[open] summary::after{content:"–"}
 .btns{display:flex;gap:8px;margin-top:16px}
 button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;transition:.18s}
 button:hover{border-color:var(--accent);transform:translateY(-1px)}
-button.p{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.p{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}
 button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .note{font-size:.78rem;color:var(--ink-2);margin-top:14px}
 
@@ -172,7 +172,7 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
         <button type="button" id="reset">Reset</button>
         <button type="button" class="p" id="copy">Copy summary</button>
       </div>
-      <p class="note">Placeholder scoring for testing. Weights (in %) and values live in risk-config.js.</p>
+      <p class="note">Placeholder scoring for testing. Weights and values live in risk-config.js.</p>
     </div>
   </aside>
 </main>
@@ -180,6 +180,19 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 <script src="risk-config.js"></script>
 <script>
+/* ---- UI color from risk-config.js ---- */
+function applyTheme(hex){
+  if(!/^#[0-9a-f]{6}$/i.test(hex||'')) hex='#0e7c7b';
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const mix=(a,b,k)=>'#'+rgb(a).map((v,i)=>Math.round(v*k+rgb(b)[i]*(1-k)).toString(16).padStart(2,'0')).join('');
+  const on=h=>{const [r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b>.18?'#000000':'#ffffff';};
+  const vars=(a,soft)=>`:root{--accent:${a};--accent-soft:${soft};--on-accent:${on(a)}}`;
+  const dark=mix(hex,'#ffffff',.65);
+  let el=document.getElementById('theme');
+  if(!el){ el=document.createElement('style'); el.id='theme'; document.head.appendChild(el); }
+  el.textContent=vars(hex,mix(hex,'#ffffff',.16))+`@media (prefers-color-scheme:dark){${vars(dark,mix(dark,'#122a31',.2))}}`;
+}
+applyTheme(window.RISK_CONFIG.theme?.accent);
 const C = window.RISK_CONFIG;
 const keys = o => Object.keys(o);
 
@@ -187,7 +200,7 @@ const keys = o => Object.keys(o);
 const FIELDS = [
   {id:'age', sec:'basic', label:'Age', type:'age', unit:'years', min:0, max:120},
   {id:'gender', sec:'basic', label:'Gender', type:'chips'},
-  {id:'race', sec:'basic', label:'Race', type:'select'},
+  {id:'race', sec:'basic', label:'Race', type:'select', info:true},
   {id:'height', sec:'basic', label:'Height', type:'number', unit:'cm', min:50, max:250},
   {id:'weight', sec:'basic', label:'Weight', type:'number', unit:'kg', min:2, max:350, hint:'bmi'},
 
@@ -214,13 +227,13 @@ FIELDS.forEach(f=>{
   let h = `<label class="t" for="i-${f.id}">${f.label}<small>${f.unit||''}</small></label>`;
   if(f.type==='age'){
     h += `<div class="num"><input type="number" id="i-${f.id}" min="${f.min}" max="${f.max}" placeholder="e.g. 54"><span>${f.unit}</span></div>
-          <input type="range" id="r-${f.id}" min="${f.min}" max="${f.max}" value="${C.scoring.age.min}" aria-label="Age slider">`;
+          <input type="range" id="r-${f.id}" min="${f.min}" max="${f.max}" value="0" aria-label="Age slider">`;
   } else if(f.type==='number'){
     h += `<div class="num"><input type="number" id="i-${f.id}" min="${f.min}" max="${f.max}" step="any" placeholder="${f.id==='height'?'e.g. 170':'e.g. 70'}"><span>${f.unit}</span></div>`;
   } else if(f.type==='date'){
     h += `<input type="date" id="i-${f.id}" max="${new Date().toISOString().slice(0,10)}">`;
   } else if(f.type==='select'){
-    h += `<select id="i-${f.id}"><option value="">Select…</option>${keys(C.scoreMaps[f.id]).map(o=>`<option>${o}</option>`).join('')}</select>`;
+    h += `<select id="i-${f.id}"><option value="">Select…</option>${(C.options?.[f.id] ?? keys(C.scoreMaps[f.id])).map(o=>`<option>${o}</option>`).join('')}</select>`;
   } else {
     h = `<label class="t">${f.label}</label><div class="chips" role="radiogroup" aria-label="${f.label}">` +
       keys(C.scoreMaps[f.id]).map((o,i)=>`<input type="radio" name="${f.id}" id="c-${f.id}-${i}" value="${o}"><label for="c-${f.id}-${i}">${o}</label>`).join('') + `</div>`;
@@ -237,7 +250,7 @@ $('form').addEventListener('input', e=>{
   else if(t.id.startsWith('r-')){ const id=t.id.slice(2); state[id]=t.value; $('i-'+id).value=t.value; }
   else if(t.id.startsWith('i-')){
     const id=t.id.slice(2); state[id]=t.value;
-    if(id==='age') $('r-age').value = t.value||C.scoring.age.min;
+    if(id==='age') $('r-age').value = t.value||0;
   }
   update();
 });
@@ -246,6 +259,7 @@ $('form').addEventListener('input', e=>{
 const clamp = x => Math.max(0,Math.min(1,x));
 const bmi = () => (+state.height>0 && +state.weight>0) ? +state.weight/Math.pow(+state.height/100,2) : null;
 const monthsSince = d => { const a=new Date(d), n=new Date(); return (n-a)/(1000*60*60*24*30.44); };
+const underweight = () => bmi()!==null && bmi() < C.scoring.bmi.underweight.below;
 const noSurgery = () => state.surgeryType===C.noSurgeryValue;
 
 function applicable(f){ return !(noSurgery() && (f.id==='surgeryDate'||f.id==='anesthesia')); }
@@ -255,7 +269,7 @@ function fieldScore(f){
   if(!applicable(f)) return null;
   if(v===undefined||v==='') return null;
   switch(f.id){
-    case 'age': { const {min,max}=C.scoring.age; return clamp((+v-min)/(max-min))*100; }
+    case 'age': return C.scoring.age.bands.find(b=>Math.floor(+v)<=b.maxAge)?.pct ?? C.scoring.age.bands.at(-1).pct;
     case 'height': { const {ideal,range}=C.scoring.height; return clamp(Math.abs(+v-ideal)/range)*100; }
     case 'weight': { const b=bmi(); if(b==null) return null; const {ideal,range}=C.scoring.bmi; return clamp(Math.abs(b-ideal)/range)*100; }
     case 'surgeryDate': { const m=monthsSince(v); return (C.scoring.surgeryRecency.find(r=>m<=r.maxMonths)||{score:0}).score; }
@@ -276,7 +290,7 @@ function countTo(n){
 function update(){
   // hints
   const b = bmi();
-  $('h-weight').innerHTML = b ? `BMI <b>${b.toFixed(1)}</b>` : 'Enter height too and BMI is calculated.';
+  $('h-weight').innerHTML = b ? `BMI <b>${b.toFixed(1)}</b>` + (underweight() ? ` (underweight, risk ×${C.scoring.bmi.underweight.multiplier})` : '') : 'Enter height too and BMI is calculated.';
   const rec = $('h-surgeryDate');
   if(state.surgeryDate && !noSurgery()){
     const m = monthsSince(state.surgeryDate);
@@ -288,13 +302,18 @@ function update(){
 
   let num=0, den=0, answered=0, total=0; const rows=[];
   FIELDS.forEach(f=>{
-    const w = C.weights[f.id] ?? 0, ok = applicable(f), s = fieldScore(f);
-    $('f-'+f.id).classList.toggle('done', s!==null);
+    const isAge = f.id==='age', w = isAge ? 1 : C.weights[f.id] ?? 0, ok = applicable(f), s = fieldScore(f);
+    $('f-'+f.id).classList.toggle('done', f.info ? !!state[f.id] : s!==null);
+    if(f.info) return;
     if(ok && w>0) total++;
-    if(s!==null && w>0){ num+=w*s; den+=w; answered++; }
+    if(s!==null && w>0){ if(!isAge){ num+=w*s; den+=w; } answered++; }
     rows.push({f,s,w,ok});
   });
-  const score = den ? Math.round(num/den) : null;
+  // age adds its percentage; other answers fill the remaining share
+  const age = fieldScore(FIELDS.find(f=>f.id==='age'));
+  const rest = den ? num/den : null;
+  const mult = underweight() ? C.scoring.bmi.underweight.multiplier : 1;
+  const score = age===null && rest===null ? null : Math.min(100, Math.round(((age??0) + (rest??0)*(100-(age??0))/100) * mult));
 
   const band = score===null ? null : C.bands.find(x=>score<=x.max);
   const color = band ? band.color : getComputedStyle(document.documentElement).getPropertyValue('--line');
@@ -308,15 +327,15 @@ function update(){
   $('meta').textContent = `${answered} of ${total} fields scored`;
   $('cov').style.width = total ? (answered/total*100)+'%' : '0';
 
-  $('rows').innerHTML = rows.map(r=>`<div class="row ${r.s===null?'na':''}"><span>${r.f.label}</span>
-    <div class="b"><i style="width:${r.s??0}%"></i></div><span>${r.s===null?(r.ok?'–':'n/a'):Math.round(r.s)}</span></div>`).join('');
+  $('rows').innerHTML = rows.map(r=>`<div class="row ${r.s===null?'na':''}"><span>${r.f.id==='weight' ? 'BMI' + (bmi() ? ' ' + bmi().toFixed(1) : '') : r.f.label}</span>
+    <div class="b"><i style="width:${r.s??0}%"></i></div><span>${r.s===null?(r.ok?'–':'n/a'):(r.f.id==='age'?'+':'')+Math.round(r.s)}</span></div>`).join('') + (mult>1 ? `<div class="row"><span>Low BMI</span><span>Total score multiplied</span><span>×${mult}</span></div>` : '');
   window.__score = score;
 }
 
 /* ---- Buttons ---- */
 const toast = msg => { const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); };
 $('reset').onclick = ()=>{
-  $('form').reset(); Object.keys(state).forEach(k=>delete state[k]); $('r-age').value=C.scoring.age.min; update(); toast('Form cleared');
+  $('form').reset(); Object.keys(state).forEach(k=>delete state[k]); $('r-age').value=0; update(); toast('Form cleared');
 };
 $('copy').onclick = ()=>{
   const lines = FIELDS.filter(f=>state[f.id]).map(f=>`${f.label}: ${state[f.id]}${f.unit?' '+f.unit:''}`);

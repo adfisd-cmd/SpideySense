@@ -27,7 +27,7 @@ input[type=text],input[type=number],input[type=password],select{width:100%;paddi
 input:focus,select:focus,button:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 button{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;transition:.18s}
 button:hover{border-color:var(--accent);transform:translateY(-1px)}
-button.p{background:var(--accent);border-color:var(--accent);color:#fff}
+button.p{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
 button.p:disabled{opacity:.45;cursor:not-allowed;transform:none}
 button.x{padding:6px 10px;color:var(--danger)}
 button.ghost{background:transparent}
@@ -64,18 +64,16 @@ main{max-width:1000px;margin:auto;padding:28px 20px 80px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 
 /* weights */
-.wrow{display:grid;grid-template-columns:150px 1fr 84px 24px;gap:14px;align-items:center;padding:8px 10px;border-radius:10px;transition:background .15s}
+.wrow{display:grid;grid-template-columns:150px 1fr 76px 64px;gap:14px;align-items:center;padding:8px 10px;border-radius:10px;transition:background .15s}
 .wrow:hover{background:var(--accent-soft)}
 .wrow input[type=range]{width:100%;accent-color:var(--accent)}
 .share{text-align:right;color:var(--ink-2);font-size:.88rem;font-variant-numeric:tabular-nums}
-.total{margin-left:auto;align-self:center;font-weight:600;font-variant-numeric:tabular-nums}
-.total.bad{color:var(--danger)}
 .stack{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--line);margin-bottom:16px}
 .stack i{display:block;height:100%;transition:width .3s}
 
 /* score maps */
 .maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:18px}
-@media(max-width:520px){.maps{grid-template-columns:1fr}.wrow{grid-template-columns:1fr 84px 24px}.wrow input[type=range]{display:none}}
+@media(max-width:520px){.maps{grid-template-columns:1fr}.wrow{grid-template-columns:1fr 70px}.wrow input[type=range],.share{display:none}}
 .orow{display:grid;grid-template-columns:1fr 110px 70px 34px;gap:8px;align-items:center;margin-bottom:6px}
 .orow input[type=range]{accent-color:var(--accent);width:100%}
 .add{margin-top:8px;width:100%;border-style:dashed;background:transparent;color:var(--ink-2)}
@@ -128,18 +126,17 @@ main{max-width:1000px;margin:auto;padding:28px 20px 80px}
       <button data-t="maps">Answer scores</button>
       <button data-t="rules">Number rules</button>
       <button data-t="bands">Risk bands</button>
+      <button data-t="theme">Appearance</button>
     </div>
   </div>
 
   <main>
     <section id="t-weights">
-      <p class="lead">Weights are percentages that decide how much each field counts toward the final score. They should add up to 100%. Set a weight to 0% to leave a field out.</p>
+      <p class="lead">Weights decide how much each field counts toward the final score. Equal weights mean every field counts the same. Set a weight to 0 to leave a field out. Age is set by age band under Number rules.</p>
       <div class="card">
         <div class="toolbar">
-          <button id="eq">Split equally</button>
-          <button id="norm">Scale to 100%</button>
-          <button id="zero" class="ghost">Set all to 0%</button>
-          <span class="total" id="total" role="status"></span>
+          <button id="eq">Set all to 1 (equal)</button>
+          <button id="zero" class="ghost">Set all to 0</button>
         </div>
         <div class="stack" id="stack" aria-hidden="true"></div>
         <div id="wlist"></div>
@@ -153,12 +150,13 @@ main{max-width:1000px;margin:auto;padding:28px 20px 80px}
 
     <section id="t-rules" hidden>
       <p class="lead">How numbers and dates are turned into 0–100 values.</p>
-      <div class="card"><h2>Age</h2><p>Scores 0 at the minimum age or younger, rising evenly to 100 at the maximum age or older.</p>
-        <div class="fgrid"><div><label>Minimum age</label><input type="number" data-p="scoring.age.min"></div><div><label>Maximum age</label><input type="number" data-p="scoring.age.max"></div></div></div>
+      <div class="card"><h2>Age</h2><p>Each age band adds this percentage to the risk score. The weighted average of the other fields fills the remaining share. Leave the last upper age at 999.</p>
+        <div id="ages"></div></div>
       <div class="card"><h2>Height</h2><p>Scores 0 at the typical height and 100 when far from it, in either direction.</p>
         <div class="fgrid"><div><label>Typical height (cm)</label><input type="number" data-p="scoring.height.ideal"></div><div><label>Distance for a score of 100 (cm)</label><input type="number" data-p="scoring.height.range"></div></div></div>
       <div class="card"><h2>Weight (via BMI)</h2><p>Weight is scored from BMI, so height must be entered too.</p>
-        <div class="fgrid"><div><label>Typical BMI</label><input type="number" step="any" data-p="scoring.bmi.ideal"></div><div><label>Distance for a score of 100</label><input type="number" step="any" data-p="scoring.bmi.range"></div></div></div>
+        <div class="fgrid"><div><label>Typical BMI</label><input type="number" step="any" data-p="scoring.bmi.ideal"></div><div><label>Distance for a score of 100</label><input type="number" step="any" data-p="scoring.bmi.range"></div></div>
+        <div class="fgrid"><div><label>Underweight if BMI is below</label><input type="number" step="any" data-p="scoring.bmi.underweight.below"></div><div><label>Multiply total score by (max 100)</label><input type="number" step="any" min="1" data-p="scoring.bmi.underweight.multiplier"></div></div></div>
       <div class="card"><h2>Time since last surgery</h2><p>The first row that fits wins, so keep rows in order from shortest to longest.</p>
         <div id="rec"></div><button class="add" id="addrec">+ Add time window</button></div>
       <div class="card"><h2>No-surgery answer</h2><p>When this answer is picked for surgery type, the surgery date and anesthesia fields are skipped.</p>
@@ -168,6 +166,14 @@ main{max-width:1000px;margin:auto;padding:28px 20px 80px}
     <section id="t-bands" hidden>
       <p class="lead">Risk bands label the final score. A score belongs to the first band whose upper limit it does not exceed.</p>
       <div class="card"><div class="bar" id="bandbar"></div><div id="blist"></div><button class="add" id="addband">+ Add band</button></div>
+    </section>
+
+    <section id="t-theme" hidden>
+      <p class="lead">Pick the main color for the intake form and this editor. Risk band colors are set under Risk bands.</p>
+      <div class="card">
+        <div id="swatches" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px"></div>
+        <label>Custom color <input type="color" id="accent"></label>
+      </div>
     </section>
 
     <div class="card">
@@ -212,13 +218,27 @@ $('lform').addEventListener('submit', async e=>{
 });
 $('out').onclick = ()=>{ if(dirtyNow() && !confirm('You have unsaved changes. Sign out anyway?')) return; try{sessionStorage.removeItem('cfgAuth')}catch{}; showApp(false); $('u').value=''; $('u').focus(); };
 
+/* ---- UI color from risk-config.js ---- */
+function applyTheme(hex){
+  if(!/^#[0-9a-f]{6}$/i.test(hex||'')) hex='#0e7c7b';
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const mix=(a,b,k)=>'#'+rgb(a).map((v,i)=>Math.round(v*k+rgb(b)[i]*(1-k)).toString(16).padStart(2,'0')).join('');
+  const on=h=>{const [r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b>.18?'#000000':'#ffffff';};
+  const vars=(a,soft)=>`:root{--accent:${a};--accent-soft:${soft};--on-accent:${on(a)}}`;
+  const dark=mix(hex,'#ffffff',.65);
+  let el=document.getElementById('theme');
+  if(!el){ el=document.createElement('style'); el.id='theme'; document.head.appendChild(el); }
+  el.textContent=vars(hex,mix(hex,'#ffffff',.16))+`@media (prefers-color-scheme:dark){${vars(dark,mix(dark,'#122a31',.2))}}`;
+}
+applyTheme(window.RISK_CONFIG.theme?.accent);
+
 /* ---------- Editor state ---------- */
 const ORIGINAL = JSON.parse(JSON.stringify(window.RISK_CONFIG));
 let cfg = JSON.parse(JSON.stringify(ORIGINAL));
-const LABELS = {age:'Age',gender:'Gender',race:'Race',height:'Height',weight:'Weight',
+const LABELS = {age:'Age',gender:'Gender',height:'Height',weight:'BMI',
   surgeryType:'Surgery type',surgeryDate:'Surgery date',anesthesia:'Anesthesia',delirium:'Delirium history',cognitive:'Cognitive state',
   diabetes:'Diabetes',bloodPressure:'Blood pressure',heart:'Heart disease',respiratory:'Respiratory disease',kidney:'Kidney disease'};
-const GROUPS = [['Basic data',['age','gender','race','height','weight']],
+const GROUPS = [['Basic data',['gender','height','weight']],
   ['Past history',['surgeryType','surgeryDate','anesthesia']],
   ['Detailed data',['delirium','cognitive','diabetes','bloodPressure','heart','respiratory','kidney']]];
 const PALETTE = ['#0e7c7b','#1f8a70','#d98e04','#c8433d','#6a5acd','#2f6fb0','#a05195','#7a8b2d','#c2703d','#4b6770','#00897b','#8d6e63','#5c6bc0','#e0689b','#3d9970','#b8860b','#607d8b'];
@@ -236,41 +256,30 @@ const clamp100 = n => Math.max(0,Math.min(100,n));
 /* ---------- Tabs ---------- */
 $('tabs').onclick = e => { const b=e.target.closest('button'); if(!b) return;
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  ['weights','maps','rules','bands'].forEach(t=>$('t-'+t).hidden = t!==b.dataset.t); };
+  ['weights','maps','rules','bands','theme'].forEach(t=>$('t-'+t).hidden = t!==b.dataset.t); };
 
 /* ---------- Weights ---------- */
-const sumW = () => Object.values(cfg.weights).reduce((a,b)=>a+b,0);
-const fmt = n => String(Math.round(n*100)/100);
 function renderWeights(){
+  const total = Object.values(cfg.weights).reduce((a,b)=>a+b,0);
   let h='';
   GROUPS.forEach(([g,ids])=>{
     h+=`<h3 style="margin:14px 10px 4px;font-size:1.05rem">${g}</h3>`;
     ids.forEach(id=>{ const w=cfg.weights[id]??0;
-      h+=`<div class="wrow"><span>${LABELS[id]}</span><input type="range" min="0" max="100" step="0.1" value="${w}" data-w="${id}" aria-label="${LABELS[id]} weight in percent">
-      <input type="number" min="0" max="100" step="0.01" value="${fmt(w)}" data-w="${id}" aria-label="${LABELS[id]} weight in percent"><span class="share">%</span></div>`; });
+      h+=`<div class="wrow"><span>${LABELS[id]}</span><input type="range" min="0" max="10" step="0.5" value="${w}" data-w="${id}" aria-label="${LABELS[id]} weight">
+      <input type="number" min="0" step="0.5" value="${w}" data-w="${id}"><span class="share" id="sh-${id}">${total?Math.round(w/total*100):0}%</span></div>`; });
   });
   $('wlist').innerHTML=h; paintStack();
 }
 function paintStack(){
-  const total=sumW(), scale=Math.max(total,100);
-  $('stack').innerHTML = Object.keys(cfg.weights).map((id,i)=>`<i title="${LABELS[id]}: ${fmt(cfg.weights[id])}%" style="width:${cfg.weights[id]/scale*100}%;background:${PALETTE[i%PALETTE.length]}"></i>`).join('');
-  const ok = Math.abs(total-100)<0.05, t=$('total');
-  t.textContent = `Total: ${fmt(total)}%` + (ok?' ✓':' (must be 100%)');
-  t.classList.toggle('bad',!ok);
+  const total=Object.values(cfg.weights).reduce((a,b)=>a+b,0);
+  $('stack').innerHTML = Object.keys(cfg.weights).map((id,i)=>`<i title="${LABELS[id]}" style="width:${total?cfg.weights[id]/total*100:0}%;background:${PALETTE[i%PALETTE.length]}"></i>`).join('');
+  Object.keys(cfg.weights).forEach(id=>{ const s=$('sh-'+id); if(s) s.textContent=(total?Math.round(cfg.weights[id]/total*100):0)+'%'; });
 }
 $('wlist').addEventListener('input',e=>{ const id=e.target.dataset.w; if(!id) return;
-  const v=Math.min(100,Math.max(0,num(e.target.value))); cfg.weights[id]=v;
+  const v=Math.max(0,num(e.target.value)); cfg.weights[id]=v;
   document.querySelectorAll(`[data-w="${id}"]`).forEach(x=>{ if(x!==e.target) x.value=v; });
   paintStack(); markDirty(); });
-$('eq').onclick=()=>{ // equal split in hundredths of a percent, remainder spread so the total is exactly 100
-  const ks=Object.keys(cfg.weights), units=10000, base=Math.floor(units/ks.length), extra=units-base*ks.length;
-  ks.forEach((k,i)=>cfg.weights[k]=(base+(i<extra?1:0))/100); renderWeights(); markDirty(); };
-$('norm').onclick=()=>{ const t=sumW(); if(!t){ toast('Set at least one weight above 0 first'); return; }
-  const ks=Object.keys(cfg.weights); let run=0;
-  ks.forEach((k,i)=>{ cfg.weights[k]= i<ks.length-1 ? Math.round(cfg.weights[k]/t*10000)/100 : 0; run+=cfg.weights[k]; });
-  // put the rounding remainder on the largest weight so the total is exactly 100
-  const big=ks.reduce((a,b)=>cfg.weights[b]>cfg.weights[a]?b:a,ks[0]); cfg.weights[big]=Math.round((cfg.weights[big]+100-run)*100)/100;
-  renderWeights(); markDirty(); };
+$('eq').onclick=()=>{ Object.keys(cfg.weights).forEach(k=>cfg.weights[k]=1); renderWeights(); markDirty(); };
 $('zero').onclick=()=>{ Object.keys(cfg.weights).forEach(k=>cfg.weights[k]=0); renderWeights(); markDirty(); };
 
 /* ---------- Answer scores ---------- */
@@ -305,9 +314,16 @@ $('mlist').addEventListener('click',e=>{
 /* ---------- Number rules ---------- */
 function bindRules(){
   document.querySelectorAll('[data-p]').forEach(i=>{ i.value=get(cfg,i.dataset.p); });
-  renderRec(); fillNoSurg();
+  renderAges(); renderRec(); fillNoSurg();
 }
 document.querySelectorAll('[data-p]').forEach(i=>i.addEventListener('input',()=>{ set(cfg,i.dataset.p,num(i.value)); markDirty(); }));
+function renderAges(){
+  const b=cfg.scoring.age.bands;
+  $('ages').innerHTML=b.map((x,i)=>`<div class="fgrid"><div><label>From age ${i?b[i-1].maxAge+1:0}, up to</label><input type="number" min="0" value="${x.maxAge}" data-a="${i}" data-f="maxAge"></div><div><label>Risk added (%)</label><input type="number" min="0" max="100" value="${x.pct}" data-a="${i}" data-f="pct"></div></div>`).join('');
+}
+$('ages').addEventListener('change',e=>{ const d=e.target.dataset; if(d.a==null) return;
+  const v=Math.max(0,num(e.target.value)); cfg.scoring.age.bands[+d.a][d.f]=d.f==='pct'?clamp100(v):v;
+  if(d.f==='maxAge') renderAges(); markDirty(); });
 function renderRec(){
   $('rec').innerHTML = `<div class="rrow" style="font-weight:600;font-size:.85rem"><span>Up to (months since surgery)</span><span>Risk value (0–100)</span><span></span></div>` +
    cfg.scoring.surgeryRecency.map((r,i)=>`<div class="rrow"><input type="number" min="0" value="${r.maxMonths}" data-r="${i}" data-f="maxMonths">
@@ -341,23 +357,36 @@ $('blist').addEventListener('click',e=>{ const b=e.target.closest('[data-bdel]')
   if(cfg.bands.length<=1){ toast('Keep at least one band'); return; } cfg.bands.splice(+b.dataset.bdel,1); renderBands(); markDirty(); });
 $('addband').onclick=()=>{ cfg.bands.push({max:100,label:'New band',color:'#6a5acd'}); renderBands(); markDirty(); };
 
+/* ---------- Appearance ---------- */
+const THEMES = {Teal:'#0e7c7b',Blue:'#2563a8',Indigo:'#4f46a5',Plum:'#8b3a7c',Rose:'#b83b5e',Green:'#2f7d46',Slate:'#475569'};
+function renderTheme(){
+  const cur=cfg.theme?.accent||THEMES.Teal;
+  $('accent').value=cur; applyTheme(cur);
+  $('swatches').innerHTML=Object.entries(THEMES).map(([n,c])=>`<button type="button" data-c="${c}" aria-pressed="${c===cur}" style="border:2px solid ${c===cur?'var(--ink)':'var(--line)'}"><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c};margin-right:6px;vertical-align:-2px"></span>${n}</button>`).join('');
+}
+function setAccent(c){ cfg.theme={accent:c}; renderTheme(); markDirty(); }
+$('swatches').onclick=e=>{ const b=e.target.closest('[data-c]'); if(b) setAccent(b.dataset.c); };
+$('accent').oninput=e=>setAccent(e.target.value);
+
 /* ---------- Save / revert ---------- */
 function validate(){
   const dup=syncMaps(); if(dup) return `"${dup}" has two answers with the same name.`;
   const m=cfg.bands.map(b=>b.max);
   if(m.some((v,i)=>i&&v<m[i-1])) return 'Risk bands must be listed from the lowest upper limit to the highest.';
   if(m[m.length-1]!==100) return 'The last risk band must end at 100 so every score has a band.';
-  if(cfg.scoring.age.max<=cfg.scoring.age.min) return 'Maximum age must be greater than minimum age.';
+  const a=cfg.scoring.age.bands.map(x=>x.maxAge);
+  if(a.some((v,i)=>i&&v<=a[i-1])) return 'Age bands must go from youngest to oldest.';
   if(cfg.scoring.height.range<=0||cfg.scoring.bmi.range<=0) return 'Height and BMI distances must be above 0.';
+  if(cfg.scoring.bmi.underweight.multiplier<1) return 'The underweight multiplier must be 1 or more.';
   const r=cfg.scoring.surgeryRecency.map(x=>x.maxMonths);
   if(r.some((v,i)=>i&&v<r[i-1])) return 'Surgery time windows must go from shortest to longest.';
-  if(Math.abs(sumW()-100)>=0.05) return `Weights must add up to 100% (currently ${fmt(sumW())}%).`;
+  if(Object.values(cfg.weights).every(w=>w===0)) return 'At least one weight must be above 0.';
   return null;
 }
 function buildFile(){
   const j=JSON.stringify(cfg,null,2);
   return `/* RISK CONFIG — generated by config-editor.html on ${new Date().toLocaleString()}.
-   Weights are percentages (total 100%): higher = counts more, 0 = field left out of the score.
+   Weights: higher = counts more, 0 = field left out of the score.
    Score values are 0 (lowest risk) to 100 (highest risk).
    Final score = sum(weight × fieldScore) / sum(weight) over answered fields.
    Edit with config-editor.html, or by hand if you prefer.
@@ -378,7 +407,7 @@ addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==
 addEventListener('beforeunload',e=>{ if(dirtyNow()&&!$('app').hidden){ e.preventDefault(); e.returnValue=''; } });
 
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('show'),2600); }
-function renderAll(){ loadMaps(); renderWeights(); renderMaps(); bindRules(); renderBands(); markDirty(); }
+function renderAll(){ loadMaps(); renderWeights(); renderMaps(); bindRules(); renderBands(); renderTheme(); markDirty(); }
 
 if(sessionStorage.getItem('cfgAuth')==='1') showApp(true);
 </script>
